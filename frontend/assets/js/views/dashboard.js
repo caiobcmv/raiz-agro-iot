@@ -29,6 +29,24 @@ function extrairSerieUmidadeSolo(resLeituras) {
     .filter(p => p && p.umidade_solo !== null && p.umidade_solo !== undefined && !Number.isNaN(Number(p.umidade_solo)))
     .map(p => Number(p.umidade_solo));
 }
+
+async function carregarSerieSolo24hComDetalhe(solo24hRes) {
+  let pts = extrairSerieUmidadeSolo(solo24hRes);
+  if (pts.length < 2) {
+    try {
+      const brutas = await api.request(`/leituras?id_sensor=${SENSOR_SOLO_ID}&limit=24`);
+      const lista = Array.isArray(brutas) ? [...brutas].reverse() : [];
+      const serieBruta = lista
+        .map(r => (r?.umidade_solo != null ? r.umidade_solo : r?.umidade))
+        .filter(v => v !== null && v !== undefined && !Number.isNaN(Number(v)))
+        .map(v => Number(v));
+      if (serieBruta.length > pts.length) {
+        pts = serieBruta;
+      }
+    } catch (_) { }
+  }
+  return pts;
+}
 const LIMITE_LEITURA_RECENTE_MIN = 30;
 const MAPA_PROPRIEDADE_LAT = -9.3300;   // editar aqui
 const MAPA_PROPRIEDADE_LNG = -40.6000;  // editar aqui
@@ -393,12 +411,16 @@ export async function renderDashboard() {
     ultimaLeituraTimestamp = ultimaLeituraObj.data_hora;
   }
 
+  const serieSoloInicial = SONDA_SOLO_INSTALADA
+    ? await carregarSerieSolo24hComDetalhe(solo24hRes)
+    : [];
+
   dadosGraficosCache = {
     ...DEFAULT_DADOS_GRAFICOS,
     ...(graficos || {}),
     ...(series24h || {}),
-    // Fonte exclusiva do solo: sensor 3 via GET /sensores/3/leituras (sem fallback para series-24h)
-    umidade_solo_24h: extrairSerieUmidadeSolo(solo24hRes)
+    // Fonte exclusiva do solo: sensor 3 (agregado 24h ou últimas 24 leituras reais quando houver < 2 horas)
+    umidade_solo_24h: serieSoloInicial
   };
   if (series24h) {
     if (series24h.umidade_ar_24h) dadosGraficosCache.umidade_ar_24h = series24h.umidade_ar_24h;
@@ -2873,7 +2895,9 @@ export async function setupDashboardEvents() {
         let ptsSoloTf = [];
         try {
           const soloRes = await api.getSensorLeituras(SENSOR_SOLO_ID, tf);
-          ptsSoloTf = extrairSerieUmidadeSolo(soloRes);
+          ptsSoloTf = tf === '24h'
+            ? await carregarSerieSolo24hComDetalhe(soloRes)
+            : extrairSerieUmidadeSolo(soloRes);
         } catch (errSolo) {
           console.warn('[Dashboard] Falha ao buscar leituras de solo para', tf, errSolo);
         }
@@ -2949,7 +2973,7 @@ function criarMiniGraficoApple(canvasId, dataPoints, strokeColor, mensagemVazio 
         backgroundColor: gradient,
         fill: true,
         tension: 0.45,
-        pointRadius: isDetalhado ? 2.5 : 0,
+        pointRadius: dataPoints.length === 1 ? 5 : (isDetalhado ? 2.5 : 0),
         pointBackgroundColor: strokeColor,
         pointBorderColor: '#FFFFFF',
         pointBorderWidth: 1.5,
