@@ -3,7 +3,7 @@
  * Inicialização robusta contra problemas de tempo de carregamento do DOM
  */
 
-import { Router } from './router.js?v=20261201-live1';
+import { Router } from './router.js?v=20261201-live2';
 
 let isAppStarted = false;
 

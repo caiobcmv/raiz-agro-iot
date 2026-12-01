@@ -21,7 +21,7 @@ import {
   renderContaBloqueada, setupContaBloqueadaEvents
 } from './views/auth-flow.js?v=20261122-totp1';
 import { renderDashboard, setupDashboardEvents } from './views/dashboard.js?v=20261201-live1';
-import { renderSensores, setupSensoresEvents } from './views/sensores.js?v=20261128-live7';
+import { renderSensores, setupSensoresEvents } from './views/sensores.js?v=20261201-live2';
 import { renderRedeEsp32, setupRedeEsp32Events } from './views/rede-esp32.js?v=20261128-live7';
 import { renderLeituras, setupLeiturasEvents } from './views/leituras.js?v=20261201-live1';
 import { renderLotes, setupLotesEvents } from './views/lotes.js?v=20261128-c';
