@@ -475,8 +475,9 @@ function renderInventarioTecnicoHtml() {
     </div>
   ` : sensoresFiltrados.map(s => {
     const codigoStr = s.codigo ? `#${s.codigo}` : `#SNS-${String(s.id_sensor).padStart(2, '0')}`;
+    const frutaReal = s.fruta || s.cultura || '';
     const loteFrutaStr = s.id_lote != null
-      ? `Lote ${s.id_lote} • ${s.fruta || 'Fruta'} — ${s.localizacao || 'Campo'}`
+      ? `Lote ${s.id_lote}${frutaReal ? ` • ${frutaReal}` : ''} — ${s.localizacao || 'Campo'}`
       : 'Sem lote vinculado';
 
     const ambLabel = s.ambiente === 'solo' ? 'Umidade do Solo' : 'Microclima / Ar';
@@ -487,9 +488,16 @@ function renderInventarioTecnicoHtml() {
         ? `<span style="background: #F1F5F9; color: #475569; padding: 1px 6px; border-radius: 4px; font-weight: 700; font-size: 9px;">Simulado</span>`
         : '');
 
-    const statusBadge = s.status === 'ativo'
-      ? '<span style="background: #ECFDF5; color: #047857; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 4px;">Ativo</span>'
-      : '<span style="background: #F1F5F9; color: #64748B; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 4px;">Inativo</span>';
+    const stSensor = calcularStatusColeta(s.ultima_leitura, redeState.resumo?.coleta?.intervalo_s);
+    let statusBadge = '';
+    if (s.status === 'ativo' && stSensor.ativo) {
+      statusBadge = '<span style="background: #ECFDF5; color: #047857; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 4px;">Ativo</span>';
+    } else if (s.status === 'ativo') {
+      const bg = stSensor.estado === 'offline' ? '#FEF2F2' : '#FFFBEB';
+      statusBadge = `<span style="background: ${bg}; color: ${stSensor.cor}; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 4px;">${stSensor.label}${stSensor.tempoRelativo ? ` · ${stSensor.tempoRelativo}` : ''}</span>`;
+    } else {
+      statusBadge = '<span style="background: #F1F5F9; color: #64748B; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 4px;">Inativo</span>';
+    }
 
     return `
       <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 10px 12px;" class="card-tecnico-item">

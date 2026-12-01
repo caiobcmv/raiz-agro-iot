@@ -501,10 +501,17 @@ function renderSvgCorrelacao() {
     `;
   }
 
-  // Lote e parâmetros ideais
+  // Lote e parâmetros ideais (respeitando a etapa atual do lote, ex.: Em produção -> campo)
   const lote = lotes.find(l => String(l.id_lote || l.id) === String(loteSelecionadoId));
   const frutaNome = lote?.cultura || lote?.fruta;
-  const paramIdeal = configParametros.find(p => p.fruta === frutaNome || p.id_fruta === lote?.id_fruta);
+  const statusNorm = String(lote?.status || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const etapaLote = statusNorm.includes('transporte') || statusNorm.includes('transito')
+    ? 'transporte'
+    : (statusNorm.includes('armazen') ? 'armazenamento' : 'campo');
+  const paramsDaFruta = configParametros.filter(p => p.fruta === frutaNome || p.id_fruta === lote?.id_fruta);
+  const paramIdeal = paramsDaFruta.find(p => p.etapa === etapaLote)
+    || (etapaLote === 'transporte' ? paramsDaFruta.find(p => p.etapa === 'armazenamento') : null)
+    || paramsDaFruta[0];
   const temSimulado = [...ptsTemp, ...ptsUmidAr, ...ptsSolo].some(p => p.origem === 'simulado');
 
   const W = 860, H = 220;
@@ -1176,8 +1183,33 @@ export function setupSensoresEvents() {
 
       const [resAr, resSolo, resUltima] = await Promise.all(promises);
 
-      sensoresState.leiturasAr = extrairArraySeguro(resAr?.pontos || resAr);
-      sensoresState.leiturasSolo = extrairArraySeguro(resSolo?.pontos || resSolo);
+      let arPts = extrairArraySeguro(resAr?.pontos || resAr);
+      let soloPts = extrairArraySeguro(resSolo?.pontos || resSolo);
+
+      // Em 24h, se houver < 2 pontos horários (ex.: leituras concentradas em 1 hora), usa as últimas 24 leituras reais
+      if (periodo === '24h') {
+        const normalizarBrutas = (arr) => extrairArraySeguro(arr)
+          .map(r => {
+            const dh = r?.data_hora || r?.instante;
+            const iso = dh && !/[zZ]$|[+-]\d{2}:?\d{2}$/.test(dh) ? `${dh}Z` : dh;
+            return { ...r, instante: iso, data_hora: iso };
+          })
+          .reverse();
+
+        if (sensorAr && arPts.length < 2) {
+          const brutasAr = await api.request(`/leituras?id_sensor=${sensorAr.id_sensor}&limit=24`).catch(() => []);
+          const normAr = normalizarBrutas(brutasAr);
+          if (normAr.length > arPts.length) arPts = normAr;
+        }
+        if (sensorSolo && soloPts.length < 2) {
+          const brutasSolo = await api.request(`/leituras?id_sensor=${sensorSolo.id_sensor}&limit=24`).catch(() => []);
+          const normSolo = normalizarBrutas(brutasSolo);
+          if (normSolo.length > soloPts.length) soloPts = normSolo;
+        }
+      }
+
+      sensoresState.leiturasAr = arPts;
+      sensoresState.leiturasSolo = soloPts;
       if (resUltima) sensoresState.ultimaLeitura = resUltima;
     } catch (e) {
       console.warn('[Sensores] Falha ao obter leituras do lote:', e);

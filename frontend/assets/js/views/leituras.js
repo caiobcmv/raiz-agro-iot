@@ -977,13 +977,14 @@ function renderGraficoTelemetriaSvg(leituras, periodo, isSensorSolo = false) {
     if (c.strDia) contagemPorDia[c.strDia] = (contagemPorDia[c.strDia] || 0) + 1;
   });
 
+  const hojeStrRecife = fmtDia.format(new Date());
   const rotulosUsados = new Set();
   const rotulosX = [];
   candidatos.forEach(c => {
     if (!c.strDia) return;
     let labelText = '';
-    if (c.isUltimo) {
-      labelText = `Hoje(${c.strDia})`;
+    if (c.isUltimo && c.strDia === hojeStrRecife) {
+      labelText = `Hoje (${c.strDia})`;
     } else if (contagemPorDia[c.strDia] > 1 && c.strHora) {
       labelText = `${c.strDia} ${c.strHora} h`;
     } else {

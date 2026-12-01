@@ -127,7 +127,7 @@ export function contarSensoresAtivosReais(sensoresList, statusColetaGlobal, inte
 export function obterLabelOrigem(origem) {
   const o = String(origem || '').trim().toLowerCase();
   if (o === 'simulado') return 'Simulado';
-  if (o === 'real' || o === 'thingspeak') return 'Real';
+  if (o === 'real' || o.startsWith('thingspeak')) return 'Real';
   return '';
 }
 
