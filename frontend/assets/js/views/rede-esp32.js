@@ -475,8 +475,9 @@ function renderInventarioTecnicoHtml() {
     </div>
   ` : sensoresFiltrados.map(s => {
     const codigoStr = s.codigo ? `#${s.codigo}` : `#SNS-${String(s.id_sensor).padStart(2, '0')}`;
+    const frutaReal = s.fruta || s.cultura || '';
     const loteFrutaStr = s.id_lote != null
-      ? `Lote ${s.id_lote} • ${s.fruta || 'Fruta'} — ${s.localizacao || 'Campo'}`
+      ? `Lote ${s.id_lote}${frutaReal ? ` • ${frutaReal}` : ''} — ${s.localizacao || 'Campo'}`
       : 'Sem lote vinculado';
 
     const ambLabel = s.ambiente === 'solo' ? 'Umidade do Solo' : 'Microclima / Ar';
