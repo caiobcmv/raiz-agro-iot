@@ -7,6 +7,7 @@ import { api } from '../api.js';
 import { Modal } from '../components/modal.js';
 import { toast } from '../components/toast.js';
 import { downloadCSV, downloadPDF, openExportChoiceModal } from '../utils/export-utils.js';
+import { calcularStatusColeta } from '../utils/analista-metrics.js';
 
 let _sensoresList = [];
 let _leiturasSolo = [];
@@ -122,7 +123,10 @@ export async function renderSensoresAdmin() {
   const total = _sensoresList.length;
   const totalSolo = _sensoresList.filter(s => String(s?.ambiente || '').toLowerCase() === 'solo').length;
   const totalAr = _sensoresList.filter(s => String(s?.ambiente || '').toLowerCase() === 'ar').length;
-  const totalAtivos = _sensoresList.filter(s => String(s?.status || '').toLowerCase() === 'ativo').length;
+  const totalAtivos = _sensoresList.filter(s => {
+    if (String(s?.status || '').toLowerCase() !== 'ativo') return false;
+    return calcularStatusColeta(s?.ultima_leitura).ativo;
+  }).length;
   const pctSolo = total > 0 ? Math.round((totalSolo / total) * 100) : 0;
   const pctAr = total > 0 ? Math.round((totalAr / total) * 100) : 0;
 
@@ -150,7 +154,7 @@ export async function renderSensoresAdmin() {
         <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 1px 3px rgba(0,0,0,0.02);">
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
             <span style="font-size: 11px; font-weight: 800; color: #64748B; letter-spacing: 0.5px;">DISTRIBUIÇÃO DE SENSORES</span>
-            <span style="font-size: 11px; font-weight: 700; color: #047857; background: #ECFDF5; padding: 3px 10px; border-radius: 12px;">${totalAtivos} de ${total} ativos</span>
+            <span style="font-size: 11px; font-weight: 700; color: ${totalAtivos > 0 ? '#047857' : '#B91C1C'}; background: ${totalAtivos > 0 ? '#ECFDF5' : '#FEF2F2'}; padding: 3px 10px; border-radius: 12px;">${totalAtivos} de ${total} online</span>
           </div>
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin: 14px 0 10px 0;">
             <div>
@@ -458,7 +462,16 @@ function renderLinhasSensoresHtml() {
     const icone = isSolo ? 'droplet' : 'thermometer';
     const corIcone = isSolo ? '#10B981' : '#0284C7';
     const statusStr = String(s.status || 'inativo').toLowerCase();
-    const isAtivo = statusStr === 'ativo';
+    const isCadastradoAtivo = statusStr === 'ativo';
+    const stColeta = calcularStatusColeta(s.ultima_leitura);
+    const badgeEstilo = !isCadastradoAtivo
+      ? 'background: #F1F5F9; color: #64748B;'
+      : (stColeta.ativo
+        ? 'background: #DCFCE7; color: #15803D;'
+        : (stColeta.estado === 'offline' ? 'background: #FEF2F2; color: #B91C1C;' : 'background: #FFFBEB; color: #B45309;'));
+    const badgeTexto = !isCadastradoAtivo
+      ? (s.status || 'inativo')
+      : (stColeta.ativo ? 'online' : `${stColeta.label.toLowerCase()}${stColeta.tempoRelativo ? ` · ${stColeta.tempoRelativo}` : ''}`);
     const leituraTexto = formatarLeituraSensor(s);
     const dataTexto = s.ultima_leitura ? formatarDataHoraBr(s.ultima_leitura) : '—';
 
@@ -472,8 +485,8 @@ function renderLinhasSensoresHtml() {
             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
               <strong style="font-size: 14px; color: #0F172A;">${s.nome || `Sensor #${s.id_sensor}`}</strong>
               <span style="font-size: 11px; color: #64748B;">${s.tipo_sensor || (isSolo ? 'Sensor de Umidade do Solo' : 'Sensor de Ar')}</span>
-              <span style="font-size: 9px; font-weight: 700; padding: 2px 7px; border-radius: 4px; ${isAtivo ? 'background: #DCFCE7; color: #15803D;' : 'background: #F1F5F9; color: #64748B;'}">
-                • ${s.status || '—'}
+              <span style="font-size: 9px; font-weight: 700; padding: 2px 7px; border-radius: 4px; ${badgeEstilo}">
+                • ${badgeTexto}
               </span>
             </div>
             <div style="font-size: 11px; color: #64748B; margin-top: 3px;">

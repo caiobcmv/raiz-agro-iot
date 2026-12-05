@@ -104,9 +104,9 @@ export async function renderCalibracao() {
           <span style="width: 7px; height: 7px; border-radius: 50%; background: #10B981;"></span>
           ${pillSafraTexto}
         </span>
-        <span id="calib-broker-pill" style="background: #FFFFFF; border: 1px solid #E2E8F0; color: #475569; font-size: 11px; font-weight: 500; padding: 5px 12px; border-radius: 9999px; display: inline-flex; align-items: center; gap: 6px;">
-          <i data-lucide="radio" style="width: 12px; height: 12px; color: #059669;"></i>
-          Broker ThingSpeak conectado (Canal #${channelId})
+        <span id="calib-broker-pill" style="background: ${statusColeta.ativo ? '#FFFFFF' : (statusColeta.estado === 'offline' ? '#FEF2F2' : '#FFFBEB')}; border: 1px solid ${statusColeta.ativo ? '#E2E8F0' : (statusColeta.estado === 'offline' ? '#FECACA' : '#FDE68A')}; color: ${statusColeta.ativo ? '#475569' : statusColeta.cor}; font-size: 11px; font-weight: ${statusColeta.ativo ? '500' : '700'}; padding: 5px 12px; border-radius: 9999px; display: inline-flex; align-items: center; gap: 6px;">
+          <i data-lucide="radio" style="width: 12px; height: 12px; color: ${statusColeta.ativo ? '#059669' : statusColeta.cor};"></i>
+          Broker ThingSpeak ${statusColeta.ativo ? 'conectado' : statusColeta.label.toLowerCase()} (Canal #${channelId})
         </span>
         <span id="calib-pg-badge" style="background: #ECFDF5; border: 1px solid #BBF7D0; color: #047857; font-size: 11px; font-weight: 700; padding: 5px 12px; border-radius: 9999px; display: inline-flex; align-items: center; gap: 6px; margin-left: auto;">
           <span style="width: 6px; height: 6px; border-radius: 50%; background: #10B981;"></span>
@@ -358,12 +358,17 @@ export async function renderCalibracao() {
       </div>
 
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px;">
-        ${sensores.map(s => `
+        ${sensores.map(s => {
+          const stNo = calcularStatusColeta(s.ultima_leitura || ultimaLeituraIso, intervaloRealSeg);
+          const badgeNoBg = s.status !== 'ativo' ? '#F1F5F9' : (stNo.ativo ? '#ECFDF5' : (stNo.estado === 'offline' ? '#FEF2F2' : '#FFFBEB'));
+          const badgeNoCor = s.status !== 'ativo' ? '#64748B' : (stNo.ativo ? '#047857' : stNo.cor);
+          const badgeNoTxt = s.status !== 'ativo' ? 'Inativo' : (stNo.ativo ? 'Ativo' : stNo.label);
+          return `
           <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between;">
             <div>
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
                 <span style="font-weight: 700; color: #0F172A; font-size: 13px;">#${s.id_sensor} • ${s.nome}</span>
-                <span style="background: ${s.status === 'ativo' ? '#ECFDF5' : '#F1F5F9'}; color: ${s.status === 'ativo' ? '#047857' : '#64748B'}; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 6px; text-transform: uppercase;">${s.status || 'Ativo'}</span>
+                <span style="background: ${badgeNoBg}; color: ${badgeNoCor}; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 6px; text-transform: uppercase;">${badgeNoTxt}</span>
               </div>
               <p style="margin: 0 0 10px; font-size: 11px; color: #64748B; line-height: 1.6;">
                 <strong>Ambiente:</strong> ${s.ambiente === 'solo' ? 'Umidade do Solo' : 'Microclima / Temperatura do Ar'}<br>
@@ -379,7 +384,8 @@ export async function renderCalibracao() {
               <button class="btn-ping-sensor" data-id="${s.id_sensor}" style="padding: 7px 12px; background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 6px; font-size: 11px; font-weight: 700; color: #0284C7; cursor: pointer;">Ping Nó</button>
             </div>
           </div>
-        `).join('')}
+        `;
+        }).join('')}
       </div>
     </div>
 

@@ -25,15 +25,15 @@ import { renderSensores, setupSensoresEvents } from './views/sensores.js?v=20261
 import { renderRedeEsp32, setupRedeEsp32Events } from './views/rede-esp32.js?v=20261201-live4';
 import { renderLeituras, setupLeiturasEvents } from './views/leituras.js?v=20261201-live1';
 import { renderLotes, setupLotesEvents } from './views/lotes.js?v=20261128-c';
-import { renderAlertas, setupAlertasEvents } from './views/alertas.js?v=20261128-live7';
+import { renderAlertas, setupAlertasEvents } from './views/alertas.js?v=20261204-live1';
 import { renderPrevisoes } from './views/previsoes.js?v=20261122-real2';
 import { renderRelatorios, setupRelatoriosEvents } from './views/relatorios.js?v=20261128-live4';
 import { renderConfiguracoes, setupConfiguracoesEvents } from './views/configuracoes.js?v=20261128-live2';
-import { renderCalibracao, setupCalibracaoEvents } from './views/calibracao.js?v=20261128-live6';
+import { renderCalibracao, setupCalibracaoEvents } from './views/calibracao.js?v=20261204-live1';
 import { renderUsuarios, setupUsuariosEvents } from './views/usuarios.js?v=20261128-b';
 import { renderRegrasAgronomicas, setupRegrasAgronomicasEvents } from './views/regras-agronomicas.js?v=20261128-live3';
 import { renderAuditoria, setupAuditoriaEvents } from './views/auditoria.js?v=20261120-live33';
-import { renderSensoresAdmin, setupSensoresAdminEvents } from './views/sensores-admin.js?v=20261128-c';
+import { renderSensoresAdmin, setupSensoresAdminEvents } from './views/sensores-admin.js?v=20261204-live1';
 
 const routes = {
   '#/login': {

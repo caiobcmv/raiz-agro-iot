@@ -1723,10 +1723,15 @@ function renderGestoraAlertas(alertas = [], clima = {}, sensores = [], auditoria
     return s === 'resolvido' || s === 'reconhecido';
   }).length;
 
-  // Contagem de sensores reais ou associados aos alertas
-  const sensoresAtivosCount = Array.isArray(sensores) && sensores.length > 0
-    ? sensores.length
-    : new Set(alertas.map(a => a.id_sensor).filter(Boolean)).size;
+  // Contagem real de sensores online (com leitura recente) vs cadastrados
+  const listaSensoresArr = Array.isArray(sensores) ? sensores : [];
+  const sensoresTotalCount = listaSensoresArr.length;
+  const sensoresOnlineCount = listaSensoresArr.filter(s => {
+    if (String(s?.status || '').toLowerCase() !== 'ativo') return false;
+    return calcularStatusColeta(s?.ultima_leitura).ativo;
+  }).length;
+  const redeOnline = sensoresOnlineCount > 0;
+  const pctOnline = sensoresTotalCount > 0 ? Math.round((sensoresOnlineCount / sensoresTotalCount) * 100) : 0;
 
   const climaAtualObj = clima?.agora || clima?.atual || clima || {};
   const tClimaNum = climaAtualObj.temperature_2m != null ? Number(climaAtualObj.temperature_2m) : (climaAtualObj.temperatura != null ? Number(climaAtualObj.temperatura) : null);
@@ -1739,9 +1744,9 @@ function renderGestoraAlertas(alertas = [], clima = {}, sensores = [], auditoria
 
     <!-- Top Sub-Bar: Sensores Ativos e Ações -->
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
-      <div style="background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 9999px; padding: 7px 16px; display: inline-flex; align-items: center; gap: 8px;">
-        <span style="width: 8px; height: 8px; border-radius: 50%; background: #10B981; display: inline-block; box-shadow: 0 0 0 2px rgba(16,185,129,0.2);"></span>
-        <span style="font-size: 12px; font-weight: 600; color: #15803D;">${sensoresAtivosCount > 0 ? `${sensoresAtivosCount} Sensores em Monitoramento` : 'Sem sensores em monitoramento'}</span>
+      <div style="background: ${redeOnline ? '#F0FDF4' : '#FEF2F2'}; border: 1px solid ${redeOnline ? '#BBF7D0' : '#FECACA'}; border-radius: 9999px; padding: 7px 16px; display: inline-flex; align-items: center; gap: 8px;">
+        <span style="width: 8px; height: 8px; border-radius: 50%; background: ${redeOnline ? '#10B981' : '#EF4444'}; display: inline-block; box-shadow: 0 0 0 2px ${redeOnline ? 'rgba(16,185,129,0.2)' : 'rgba(239,68,68,0.2)'};"></span>
+        <span style="font-size: 12px; font-weight: 600; color: ${redeOnline ? '#15803D' : '#B91C1C'};">${redeOnline ? `${sensoresOnlineCount} de ${sensoresTotalCount} Sensores Online` : (sensoresTotalCount > 0 ? `0 de ${sensoresTotalCount} Sensores Online (Offline)` : 'Sem sensores em monitoramento')}</span>
       </div>
 
       <div style="display: flex; gap: 8px; flex-wrap: wrap;">
@@ -1789,22 +1794,22 @@ function renderGestoraAlertas(alertas = [], clima = {}, sensores = [], auditoria
         <div>
           <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
             <span style="font-size: 10px; font-weight: 700; color: #64748B; letter-spacing: 0.6px; text-transform: uppercase;">NÓS EM CAMPO</span>
-            <i data-lucide="radio" style="width: 15px; height: 15px; color: #10B981;"></i>
+            <i data-lucide="radio" style="width: 15px; height: 15px; color: ${redeOnline ? '#10B981' : '#EF4444'};"></i>
           </div>
 
           <div style="display: flex; align-items: baseline; gap: 6px; margin-bottom: 10px;">
-            <span style="font-size: 34px; font-weight: 800; color: #0F172A; line-height: 1;">${sensoresAtivosCount}</span>
-            <span style="font-size: 12px; color: ${sensoresAtivosCount > 0 ? '#059669' : '#64748B'}; font-weight: 600;">${sensoresAtivosCount > 0 ? 'online' : 'sem dados'}</span>
+            <span style="font-size: 34px; font-weight: 800; color: #0F172A; line-height: 1;">${sensoresOnlineCount}</span>
+            <span style="font-size: 12px; color: ${redeOnline ? '#059669' : '#DC2626'}; font-weight: 600;">${redeOnline ? 'online' : (sensoresTotalCount > 0 ? `offline (${sensoresTotalCount} cad.)` : 'sem dados')}</span>
           </div>
         </div>
 
         <div>
           <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 6px;">
             <span style="font-size: 10px; color: #64748B; line-height: 1.25;">Rede ESP32 Wi-Fi</span>
-            <span style="font-size: 10px; font-weight: 700; color: #059669; text-align: right;">Sincronizada</span>
+            <span style="font-size: 10px; font-weight: 700; color: ${redeOnline ? '#059669' : '#DC2626'}; text-align: right;">${redeOnline ? 'Sincronizada' : 'Offline'}</span>
           </div>
-          <div style="width: 100%; height: 5px; background: #DCFCE7; border-radius: 9999px; overflow: hidden;">
-            <div style="width: 100%; height: 100%; background: #10B981; border-radius: 9999px;"></div>
+          <div style="width: 100%; height: 5px; background: ${redeOnline ? '#DCFCE7' : '#FEE2E2'}; border-radius: 9999px; overflow: hidden;">
+            <div style="width: ${pctOnline}%; height: 100%; background: ${redeOnline ? '#10B981' : '#EF4444'}; border-radius: 9999px;"></div>
           </div>
         </div>
       </div>
